@@ -81,6 +81,8 @@ type Input struct {
 	MouseDown      bool    // left button held
 	MouseClicked   bool    // left button pressed this frame
 	WheelY         float64 // vertical scroll this frame (ebiten wheel dy)
+	Pinch          float64 // two-finger zoom factor since the last frame (>1 spreads); 0 when no pinch
+	PinchX, PinchY float64 // midpoint of the pinching fingers, where a zoom stays anchored
 	Chars          []rune
 	Backspace      bool
 	Left, Right    bool
@@ -545,6 +547,12 @@ func InputFromEbiten() Input {
 	}
 	pressed := len(inpututil.AppendJustPressedTouchIDs(nil)) > 0
 	in = pointer.apply(in, float64(tx), float64(ty), active, pressed)
+	pts := make([]touchPoint, len(touches))
+	for i, id := range touches {
+		x, y := ebiten.TouchPositionF(id)
+		pts[i] = touchPoint{id: int(id), x: x, y: y}
+	}
+	in = pointer.pinch(in, pts, ebiten.Tick())
 
 	in.Chars = ebiten.AppendInputChars(nil)
 	_, wy := ebiten.Wheel()

@@ -22,10 +22,14 @@ type demo struct {
 	items  []string
 	sel    int
 	volume float64
+	zoom   float64
 }
 
 func (d *demo) Update() error {
 	in := minigui.InputFromEbiten()
+	if in.Pinch > 0 {
+		d.zoom *= in.Pinch
+	}
 	d.gui.Begin(in, 40, 40)
 	d.gui.Label("minigui demo — 日本語 / CJK")
 	if d.gui.Button("inc", fmt.Sprintf("count: %d", d.count)) {
@@ -36,6 +40,7 @@ func (d *demo) Update() error {
 	d.gui.Slider("volume", &d.volume, 0, 100)
 	d.gui.List("items", d.items, &d.sel)
 	d.gui.Label(fmt.Sprintf("selected: %s", d.items[d.sel]))
+	d.gui.Label(fmt.Sprintf("pinch zoom: x%.2f", d.zoom))
 	d.gui.Label("notes (multi-line):")
 	d.gui.TextArea("notes", &d.notes, 4)
 	d.gui.End()
@@ -57,7 +62,7 @@ func main() {
 		items[i] = fmt.Sprintf("item %02d", i)
 	}
 
-	d := &demo{name: "world", notes: "type here\nmultiple lines\nshift+arrows select", items: items, volume: 40}
+	d := &demo{name: "world", notes: "type here\nmultiple lines\nshift+arrows select", items: items, volume: 40, zoom: 1}
 	face, err := minigui.SystemFace(16)
 	if err != nil {
 		log.Printf("minigui-demo: %v; using debug font", err)

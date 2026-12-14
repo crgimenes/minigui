@@ -1,5 +1,7 @@
 package core
 
+import "math"
+
 // Touch support maps a finger onto the same pointer fields the widgets already
 // read, so a tablet drives buttons, sliders and lists without any widget
 // knowing that touch exists.
@@ -16,7 +18,20 @@ type touchState struct {
 
 	mouseX, mouseY float64
 	haveMouse      bool
+
+	pinching            bool  // two fingers came down; the pointer stays up until every finger lifts
+	pinchA, pinchB      int   // touch IDs of the measured pair
+	pinchFrame          int64 // frame pinchCur belongs to
+	pinchPrev, pinchCur float64
 }
+
+type touchPoint struct {
+	id   int
+	x, y float64
+}
+
+// Below this finger distance the ratio is noise, not a gesture.
+const minPinchDist = 1.0
 
 // pointer is the process-wide touch history behind InputFromEbiten. Ebitengine
 // calls Update from a single goroutine, and this is only ever reached from
@@ -56,4 +71,64 @@ func (t *touchState) apply(in Input, x, y float64, active, pressed bool) Input {
 		in.MouseX, in.MouseY = t.lastX, t.lastY
 	}
 	return in
+}
+
+// pinch reads two fingers as a zoom: Pinch is how much their distance grew
+// since the previous frame, anchored at their midpoint.
+//
+// While two fingers are down the pointer is lifted, and it stays lifted until
+// every finger is gone, so a pinch never drags whatever sat under the first
+// finger, nor does the finger left behind start a drag of its own. frame tells
+// a new frame from a repeated call within one: InputFromEbiten is called several
+// times per frame and every call has to report the same factor.
+func (t *touchState) pinch(in Input, pts []touchPoint, frame int64) Input {
+	switch len(pts) {
+	case 0:
+		t.pinching = false
+		return in
+	case 1:
+		if t.pinching {
+			in.MouseDown, in.MouseClicked = false, false
+		}
+		return in
+	}
+
+	a, b := lowestTwo(pts)
+	d := math.Hypot(b.x-a.x, b.y-a.y)
+	if frame != t.pinchFrame {
+		t.pinchPrev = t.pinchCur
+		t.pinchFrame = frame
+	}
+	if !t.pinching || a.id != t.pinchA || b.id != t.pinchB {
+		t.pinchPrev = d
+		t.pinchA, t.pinchB = a.id, b.id
+	}
+	t.pinching = true
+	t.pinchCur = d
+
+	in.Pinch = 1
+	if t.pinchPrev >= minPinchDist && d >= minPinchDist {
+		in.Pinch = d / t.pinchPrev
+	}
+	in.PinchX, in.PinchY = (a.x+b.x)/2, (a.y+b.y)/2
+	in.MouseDown, in.MouseClicked = false, false
+	return in
+}
+
+// lowestTwo picks the two oldest-numbered fingers, so the measured pair does
+// not depend on the order the platform lists touches in. len(pts) >= 2.
+func lowestTwo(pts []touchPoint) (touchPoint, touchPoint) {
+	a, b := pts[0], pts[1]
+	if b.id < a.id {
+		a, b = b, a
+	}
+	for _, p := range pts[2:] {
+		switch {
+		case p.id < a.id:
+			a, b = p, a
+		case p.id < b.id:
+			b = p
+		}
+	}
+	return a, b
 }
