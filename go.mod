@@ -3,7 +3,7 @@ module github.com/crgimenes/minigui
 go 1.27.5
 
 require (
-	github.com/crgimenes/native v0.1.18
+	github.com/crgimenes/native v0.1.19
 	github.com/hajimehoshi/ebiten/v2 v2.10.7
 )
 
