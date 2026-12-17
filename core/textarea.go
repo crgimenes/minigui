@@ -240,6 +240,7 @@ func (c *Context) TextArea(id ID, s *string, rows int) bool {
 	focused := c.focus == id
 	changed := false
 	if focused {
+		c.placeCaret(len(runes))
 		changed = c.editFocused(id, s, editTextArea, multilineRunes)
 
 		// Recompute the line layout if the text changed under us.

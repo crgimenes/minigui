@@ -162,6 +162,17 @@ type Context struct {
 
 	// Slider currently held by the mouse; released by Begin when the button is up.
 	dragSlider ID
+
+	// Drop-down state. The open list is modal: Begin hides the click from every
+	// widget but its Combo, which reads it from popClick.
+	popup     ID              // the Combo whose list is open
+	popSeen   bool            // that Combo was drawn this frame; a list with no Combo closes
+	popClick  bool            // the click this frame, taken by the open list
+	popRect   image.Rectangle // the list drawn this frame
+	popWas    image.Rectangle // the list drawn last frame
+	over      []drawCmd       // the list's draw commands, appended after all others by End
+	selectAll bool            // FocusAll: the focused field selects its text when next drawn
+	caretEnd  bool            // FocusEnd: the focused field puts the caret after its text
 }
 
 // Begin starts a frame, laying widgets out from the given top-left position.
@@ -172,6 +183,15 @@ func (c *Context) Begin(in Input, x, y float64) {
 	c.x0, c.y0 = x, y
 	c.x, c.y = x, y
 	c.cmds = c.cmds[:0]
+	c.over = c.over[:0]
+	if !c.popSeen {
+		c.popup = "" // its Combo is gone: a list nobody draws must not keep the clicks
+	}
+	c.popSeen, c.popClick = false, false
+	c.popWas, c.popRect = c.popRect, image.Rectangle{}
+	if c.popup != "" {
+		c.popClick, c.in.MouseClicked = in.MouseClicked, false
+	}
 	c.clickedField = false
 	c.itemW = 0
 	c.inPanel = false
@@ -222,6 +242,7 @@ func (c *Context) ensureStyle() {
 
 // End finishes the frame, clearing focus when the click missed every field.
 func (c *Context) End() {
+	c.cmds = append(c.cmds, c.over...)
 	if c.in.MouseClicked && !c.clickedField {
 		c.focus = ""
 		c.selAnchor = c.caret
@@ -245,10 +266,39 @@ func (c *Context) ClearFocus() {
 // marks the click as handled so End does not clear the focus on the same frame as
 // the click that triggered the focusing.
 func (c *Context) Focus(id ID) {
+	c.selectAll, c.caretEnd = false, false
 	c.focus = id
 	c.caret = 0
 	c.selAnchor = 0
 	c.clickedField = true
+}
+
+// FocusAll gives keyboard focus to the field with the given id with all of its
+// text selected, so that what is typed next replaces it: a field opened on a value
+// to change. Like Focus, it marks the click as handled.
+func (c *Context) FocusAll(id ID) {
+	c.Focus(id)
+	c.selectAll, c.caretEnd = true, false
+}
+
+// FocusEnd gives keyboard focus to the field with the given id with the caret
+// after its text, so that what is typed next goes on from it. Like Focus, it marks
+// the click as handled.
+func (c *Context) FocusEnd(id ID) {
+	c.Focus(id)
+	c.caretEnd = true
+}
+
+// placeCaret puts the caret of the focused field, of n runes, where FocusAll or
+// FocusEnd asked, once: neither knows the text when it is called.
+func (c *Context) placeCaret(n int) {
+	switch {
+	case c.selectAll:
+		c.caret, c.selAnchor = n, 0
+	case c.caretEnd:
+		c.caret, c.selAnchor = n, n
+	}
+	c.selectAll, c.caretEnd = false, false
 }
 
 // Submitted reports whether Enter was pressed this frame while the field with the

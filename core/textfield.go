@@ -209,6 +209,7 @@ func (c *Context) TextField(id ID, s *string) bool {
 	focused := c.focus == id
 	changed := false
 	if focused {
+		c.placeCaret(utf8.RuneCountInString(*s))
 		changed = c.editFocused(id, s, editText, inlineRunes)
 	}
 

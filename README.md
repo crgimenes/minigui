@@ -49,6 +49,8 @@ func (g *game) Draw(screen *ebiten.Image) {
   horizontal scroll); reports whether the text changed.
 - `TextArea(id, *string, rows) bool` — multi-line editor (Enter inserts a line,
   Up/Down move between lines, line-relative Home/End, vertical scroll).
+- `Combo(id, items, *selected) bool` — drop-down: a button that opens the list
+  of items over what is below it; `Popup()` gives the open list's rectangle.
 - `List(id, items, *selected) bool` / `ListWithIcons(...)` — scrollable,
   selectable list; the icon variant reserves a square per row for the caller to
   draw into.
@@ -60,7 +62,8 @@ runs coalesced).
 
 Layout helpers: `SameLine`, `SetItemWidth`. Focus helpers: `HasFocus`,
 `ClearFocus` (so the host can suspend single-key shortcuts while a field is
-being typed into), `Focus(id)` to hand focus to a widget, and `Submitted(id)`
+being typed into), `Focus(id)` to hand focus to a widget (`FocusAll(id)` with its text selected,
+`FocusEnd(id)` with the caret after it), and `Submitted(id)`
 to detect Enter in a field.
 
 ## Fonts

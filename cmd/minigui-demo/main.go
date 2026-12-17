@@ -22,6 +22,7 @@ type demo struct {
 	items  []string
 	sel    int
 	volume float64
+	step   int
 	zoom   float64
 }
 
@@ -38,6 +39,7 @@ func (d *demo) Update() error {
 	d.gui.TextField("name", &d.name)
 	d.gui.Label(fmt.Sprintf("volume: %3.0f%%", d.volume))
 	d.gui.Slider("volume", &d.volume, 0, 100)
+	d.gui.Combo("step", []string{"0.1 mm", "1 mm", "10 mm"}, &d.step)
 	d.gui.List("items", d.items, &d.sel)
 	d.gui.Label(fmt.Sprintf("selected: %s", d.items[d.sel]))
 	d.gui.Label(fmt.Sprintf("pinch zoom: x%.2f", d.zoom))
