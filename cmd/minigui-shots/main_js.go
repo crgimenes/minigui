@@ -3,11 +3,10 @@ package main
 import (
 	"bytes"
 	"fmt"
-	"io"
-	"net/http"
 	"syscall/js"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/examples/resources/fonts"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
 	"github.com/crgimenes/minigui"
@@ -26,7 +25,7 @@ func (g *game) Update() error {
 	st := minigui.DefaultStyle()
 	m := face.Metrics()
 	rh = max(st.RowH, m.HAscent+m.HDescent+2*st.Pad)
-	for _, scene := range []func(){hero, buttons, textfield, textarea, combo, list, slider, windows, panel, theming, fonts} {
+	for _, scene := range []func(){hero, buttons, textfield, textarea, combo, list, slider, windows, panel, theming, faces, social} {
 		scene()
 	}
 	return nil
@@ -48,17 +47,7 @@ func report(last bool) {
 	}
 }
 
-func loadFace() minigui.Face {
-	defer report(false)
-	r, err := http.Get(origin + "/font") // #nosec G107 -- the page's own server
-	if err != nil {
-		panic(err)
-	}
-	data, err := io.ReadAll(r.Body)
-	_ = r.Body.Close()
-	if err != nil {
-		panic(err)
-	}
+func parseFace(data []byte) *text.GoTextFace {
 	src, err := text.NewGoTextFaceSourcesFromCollection(bytes.NewReader(data))
 	if err != nil {
 		panic(err)
@@ -66,10 +55,29 @@ func loadFace() minigui.Face {
 	return &text.GoTextFace{Source: src[0], Size: 16}
 }
 
+func loadFace() *text.GoTextFace {
+	defer report(false)
+	buf := js.Global().Get("Uint8Array").New(await(fetch("/font", nil).Call("arrayBuffer")))
+	data := make([]byte, buf.Length())
+	js.CopyBytesToGo(data, buf)
+	return parseFace(data)
+}
+
 func main() {
-	origin = js.Global().Get("location").Get("origin").String()
-	face = loadFace()
-	err := ebiten.RunGame(&game{})
+	var g ebiten.Game = &game{}
+	// play.html names the scene to run live; the page this command serves does not.
+	scene := js.Global().Get("miniguiScene")
+	if scene.IsUndefined() {
+		face = loadFace()
+	} else {
+		face = snugFace{parseFace(fonts.MPlus1pRegular_ttf)}
+		build := scenes[scene.String()]
+		if build == nil {
+			panic("no such scene: " + scene.String())
+		}
+		g = live{build()}
+	}
+	err := ebiten.RunGame(g)
 	if err != nil {
 		panic(err)
 	}

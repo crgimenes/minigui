@@ -26,6 +26,13 @@ jobs:
             libxinerama-dev libxrandr-dev libxxf86vm-dev
       - run: go build ./...
       - run: go vet ./...
+      # The project page runs in the browser; catch a break here, not on deploy.
+      - name: Build for the browser
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          GOOS: js
+          GOARCH: wasm
+        run: go build ./...
       # The tests are unit-level (no Ebiten run loop), so they pass headless.
       - run: go test -count=1 -timeout 120s ./...
 

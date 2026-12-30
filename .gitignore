@@ -31,3 +31,6 @@ go.work.sum
 # .idea/
 # .vscode/
 references
+
+# Built by web/build.sh; the module is over 20 MB
+/_site/

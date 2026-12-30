@@ -69,6 +69,14 @@ window (`-h` shows how to point it at another browser or font):
 go run ./cmd/minigui-shots
 ```
 
+The [project page](https://crgimenes.github.io/minigui/) runs the same scenes
+live. To see it locally:
+
+```sh
+sh web/build.sh
+python3 -m http.server -d _site 8792
+```
+
 ## Proposing a change
 
 The default branch is `trunk`. Fixes and small improvements can go straight to

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>minigui: immediate-mode GUI for Ebitengine</title>
+<meta name="description" content="A tiny immediate-mode GUI toolkit for Ebitengine, in Go. See every widget and run it in your browser.">
+<link rel="canonical" href="https://crgimenes.github.io/minigui/">
+
+<meta property="og:title" content="minigui: immediate-mode GUI for Ebitengine">
+<meta property="og:description" content="A tiny immediate-mode GUI toolkit for Ebitengine, in Go. See every widget and run it in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://crgimenes.github.io/minigui/">
+<meta property="og:image" content="https://crgimenes.github.io/minigui/imgs/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+
+<style>
+/* The colors are those of DefaultStyle. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0e14;
+  --stage: #10161e;
+  --button: #12202a;
+  --hot: #1e3844;
+  --line: #2a4a56;
+  --fg: #dbe7ec;
+  --dim: #93a9b3;
+  --accent: #80ffff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 2.5rem 1rem 3rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 system-ui, sans-serif;
+}
+main { max-width: 960px; margin: 0 auto; }
+h1 { margin: 0; font-size: 2.6rem; line-height: 1.2; color: var(--accent); }
+h2 { margin: 3rem 0 .5rem; font-size: 1.3rem; }
+h3 { margin: 0; font-size: 1rem; }
+p { margin: .5rem 0; max-width: 65ch; }
+a { color: var(--accent); }
+.tagline { font-size: 1.15rem; margin-bottom: 1.5rem; }
+.dim, figcaption p { color: var(--dim); font-size: .92rem; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+code { font-size: .9em; }
+pre {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  background: var(--stage);
+  border: 1px solid var(--line);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+pre code { font-size: inherit; }
+.row { display: flex; flex-wrap: wrap; gap: 2rem 1.5rem; align-items: flex-start; }
+.row pre { flex: 1 1 320px; min-width: 0; }
+figure { margin: 0; max-width: 100%; }
+figcaption { margin-top: .5rem; }
+figcaption p { margin: .1rem 0 .5rem; }
+/* Image and demo share this box at the scene's own size, so the swap does not
+   move the page and the text is scaled by a whole number. */
+.stage { max-width: 100%; background: var(--stage); }
+.stage > * { display: block; width: 100%; height: 100%; border: 0; }
+.still { display: block; max-width: 100%; height: auto; margin-top: 1rem; }
+button {
+  padding: .35rem .8rem;
+  background: var(--button);
+  color: var(--accent);
+  border: 1px solid #408090;
+  border-radius: 0;
+  font: inherit;
+  font-size: .92rem;
+  cursor: pointer;
+}
+button:hover { background: var(--hot); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--dim); font-size: .92rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>minigui</h1>
+  <p class="tagline">A tiny immediate-mode GUI toolkit for <a href="https://ebitengine.org">Ebitengine</a>, in Go.
+  <a href="https://github.com/crgimenes/minigui">Source on GitHub</a></p>
+
+  <div class="row">
+    <figure data-scene="hero" data-size="520x290">
+      <img src="imgs/minigui.gif" alt="A minigui window editing a shape: slider, color swatches, drop-down, toggle and text field">
+      <figcaption><p>One window editing a shape.</p></figcaption>
+    </figure>
+<pre><code>func (g *game) Update() error {
+  in := minigui.InputFromEbiten()
+  g.gui.Begin(in, 20, 20)
+  if g.gui.Button("inc", "add one") {
+    g.count++
+  }
+  g.gui.TextField("name", &amp;g.name)
+  g.gui.End()
+  return nil
+}
+
+func (g *game) Draw(s *ebiten.Image) {
+  g.gui.Render(s)
+}</code></pre>
+  </div>
+  <noscript><p>The live demos need JavaScript.</p></noscript>
+  <p class="dim">The images are recordings. <strong>Run it live</strong> replaces one with the real
+  widgets, compiled to WebAssembly: the first one downloads about 6 MB, the others reuse it.
+  Click a text field before typing. The browser build has no clipboard, and a phone does not open its
+  keyboard for the text fields.</p>
+
+  <h2>Widgets</h2>
+  <p>You call them every frame and they report what happened. The values stay in your own variables.</p>
+  <div class="row">
+    <figure data-scene="buttons" data-size="400x200">
+      <img src="imgs/buttons.gif" alt="Clicking a button, a toggle, an icon toggle and a color swatch">
+      <figcaption><h3>Button, Toggle, icons, Swatch</h3><p>Icons come from SVG.</p></figcaption>
+    </figure>
+    <figure data-scene="list" data-size="440x230">
+      <img src="imgs/list.gif" alt="Selecting and scrolling in List and ListWithIcons">
+      <figcaption><h3>List, ListWithIcons</h3><p>You draw the icons in the space each row reserves.</p></figcaption>
+    </figure>
+    <figure data-scene="textfield" data-size="400x100">
+      <img src="imgs/textfield.gif" alt="Typing, selecting and replacing text in a TextField">
+      <figcaption><h3>TextField</h3><p>Selection, undo and horizontal scroll.</p></figcaption>
+    </figure>
+    <figure data-scene="slider" data-size="300x100">
+      <img src="imgs/slider.gif" alt="Dragging a Slider">
+      <figcaption><h3>Slider</h3><p>Keeps following the mouse off the track.</p></figcaption>
+    </figure>
+    <figure data-scene="textarea" data-size="300x150">
+      <img src="imgs/textarea.gif" alt="Multi-line typing, selection and undo in a TextArea">
+      <figcaption><h3>TextArea</h3><p>The same editing over several lines.</p></figcaption>
+    </figure>
+    <figure data-scene="combo" data-size="300x176">
+      <img src="imgs/combo.gif" alt="Opening a Combo and choosing items">
+      <figcaption><h3>Combo</h3><p>The list opens over what is below it.</p></figcaption>
+    </figure>
+  </div>
+
+  <h2>Windows and panels</h2>
+  <p>A panel frames its widgets and sizes itself to them. A window is a panel you can drag and close.</p>
+  <div class="row">
+    <figure data-scene="window" data-size="440x260">
+      <img src="imgs/window.gif" alt="Dragging two windows, closing one and opening it again">
+      <figcaption><h3>Window</h3><p>Position and open state are yours to keep.</p></figcaption>
+    </figure>
+    <figure data-scene="panel" data-size="164x196">
+      <img src="imgs/panel.png" alt="A panel framing two toggles, a drop-down and a button">
+      <figcaption><h3>Panel</h3><p>Fixed in place.</p></figcaption>
+    </figure>
+  </div>
+
+  <h2>Theming</h2>
+  <p>Colors and spacing live in a <code>Style</code>. Change what you want and call <code>SetStyle</code>.</p>
+  <img class="still" src="imgs/theming.png" width="712" height="264" alt="The same widgets under DefaultStyle, a light style and an amber style">
+
+  <h2>Fonts</h2>
+  <p>Text starts in Ebitengine's built-in debug font. <code>SystemFace</code> loads one from the operating
+  system, Japanese included, and <code>SetFace</code> takes any <code>text/v2</code> face.</p>
+  <img class="still" src="imgs/fonts.png" width="478" height="164" alt="The same panel with the debug font and with SystemFace(16)">
+
+  <h2>Use it</h2>
+<pre><code>go get github.com/crgimenes/minigui</code></pre>
+  <p>The <a href="https://github.com/crgimenes/minigui#readme">README</a> covers the whole toolkit, and
+  <a href="https://pkg.go.dev/github.com/crgimenes/minigui">pkg.go.dev</a> has the API.</p>
+
+  <footer>
+    By <a href="https://crg.eti.br">CRG</a>. The live demos use the
+    <a href="https://mplusfonts.github.io">M+ font</a>.
+  </footer>
+</main>
+<script>
+// One demo at a time: each is a whole Ebitengine running.
+let stop = () => {};
+for (const figure of document.querySelectorAll("figure[data-scene]")) {
+  const { scene, size } = figure.dataset;
+  const [w, h] = size.split("x");
+  const image = figure.querySelector("img");
+  const stage = document.createElement("div");
+  stage.className = "stage";
+  stage.style.width = w + "px";
+  stage.style.aspectRatio = `${w} / ${h}`;
+  image.replaceWith(stage);
+  stage.append(image);
+
+  const button = document.createElement("button");
+  const name = figure.querySelector("h3")?.textContent ?? "Shape window";
+  const show = (node, label) => {
+    stage.replaceChildren(node);
+    button.textContent = label;
+    button.setAttribute("aria-label", `${label}: ${name}`);
+  };
+  const still = () => {
+    show(image, "Run it live");
+    stop = () => {};
+  };
+  button.onclick = () => {
+    if (stage.firstChild !== image) {
+      still();
+      return;
+    }
+    stop();
+    const frame = document.createElement("iframe");
+    frame.src = "play.html?scene=" + scene;
+    frame.title = name + ", live demo";
+    show(frame, "Stop");
+    stop = still;
+  };
+  figure.querySelector("figcaption").append(button);
+  show(image, "Run it live");
+}
+</script>
+</body>
+</html>

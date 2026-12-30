@@ -23,11 +23,24 @@ func vga(i int) color.RGBA {
 	return c
 }
 
+// scenes are the ones the project page runs live, by the name in its URL.
+var scenes = map[string]func() *stage{
+	"buttons":   buttonsScene,
+	"combo":     comboScene,
+	"hero":      heroScene,
+	"list":      listScene,
+	"panel":     panelScene,
+	"slider":    sliderScene,
+	"textarea":  textareaScene,
+	"textfield": textfieldScene,
+	"window":    windowsScene,
+}
+
 func svgIcon(body string) *minigui.Icon {
 	return minigui.MustIcon([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">` + body + `</svg>`))
 }
 
-func hero() {
+func heroScene() *stage {
 	name, shape, col, size, filled := "sun", 0, 14, 40.0, true
 	shapes := []string{"circle", "square"}
 	win := minigui.Window{Title: "Shape", X: 16, Y: 16, Open: true, NoClose: true}
@@ -70,6 +83,11 @@ func hero() {
 		op.ColorScale.ScaleWithColor(minigui.DefaultStyle().Text)
 		text.Draw(dst, name, face, op)
 	}
+	return s
+}
+
+func hero() {
+	s := heroScene()
 	x, y := 22.0, 16+rh+6
 	yCombo := y + rh + 4
 	ySw := yCombo + rh + 4
@@ -97,13 +115,13 @@ func hero() {
 	s.gif("minigui.gif")
 }
 
-func buttons() {
+func buttonsScene() *stage {
 	play := svgIcon(`<path d="M4 2 L14 8 L4 14 Z"/>`)
 	stop := svgIcon(`<rect x="3" y="3" width="10" height="10"/>`)
 	plus := svgIcon(`<path d="M7 2h2v5h5v2h-5v5h-2v-5h-5v-2h5z"/>`)
 	ring := svgIcon(`<path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM8 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8z"/>`)
 	n, on, rec, col := 0, false, true, 9
-	s := newStage(400, 200, func(g *ctx) {
+	return newStage(400, 200, func(g *ctx) {
 		g.Label("Label: static text, 日本語 too")
 		if g.Button("inc", fmt.Sprintf("Button: %d", n)) {
 			n++
@@ -131,6 +149,10 @@ func buttons() {
 			}
 		}
 	})
+}
+
+func buttons() {
+	s := buttonsScene()
 	y1 := 16 + rh + 4
 	y2 := y1 + rh + 4
 	ySw := y2 + 2*(rh+4)
@@ -152,14 +174,18 @@ func buttons() {
 	s.gif("buttons.gif")
 }
 
-func textfield() {
+func textfieldScene() *stage {
 	v := ""
-	s := newStage(400, 100, func(g *ctx) {
+	return newStage(400, 100, func(g *ctx) {
 		g.Label("TextField")
 		g.TextField("f", &v)
 		g.SameLine()
 		g.Label(fmt.Sprintf("%d runes", len([]rune(v))))
 	})
+}
+
+func textfield() {
+	s := textfieldScene()
 	y := 16 + rh + 4 + rh/2
 	s.wait(6)
 	s.click(60, y)
@@ -176,12 +202,16 @@ func textfield() {
 	s.gif("textfield.gif")
 }
 
-func textarea() {
+func textareaScene() *stage {
 	v := ""
-	s := newStage(300, 150, func(g *ctx) {
+	return newStage(300, 150, func(g *ctx) {
 		g.Label("TextArea")
 		g.TextArea("a", &v, 4)
 	})
+}
+
+func textarea() {
+	s := textareaScene()
 	top := 16 + rh + 4
 	s.wait(6)
 	s.click(60, top+20)
@@ -199,9 +229,9 @@ func textarea() {
 	s.gif("textarea.gif")
 }
 
-func combo() {
+func comboScene() *stage {
 	items, sel, on := []string{"0.1 mm", "1 mm", "10 mm"}, 1, false
-	s := newStage(300, 176, func(g *ctx) {
+	return newStage(300, 176, func(g *ctx) {
 		g.Label("Combo")
 		g.Combo("c", items, &sel)
 		if g.Toggle("t", "drawn below the list", on) {
@@ -209,6 +239,10 @@ func combo() {
 		}
 		g.Label("step: " + items[sel])
 	})
+}
+
+func combo() {
+	s := comboScene()
 	y := 16 + rh + 4
 	s.wait(6)
 	s.click(40, y+rh/2)
@@ -222,7 +256,7 @@ func combo() {
 	s.gif("combo.gif")
 }
 
-func list() {
+func listScene() *stage {
 	names := []string{"black", "blue", "green", "cyan", "red", "magenta", "brown", "light gray", "dark gray", "light blue", "light green", "light cyan", "light red", "light magenta", "yellow", "white"}
 	files := []string{"main.go", "panel.go", "list.go", "combo.go"}
 	a, b := 0, 1
@@ -239,6 +273,11 @@ func list() {
 			vector.StrokeRect(dst, float32(sl.X), float32(sl.Y), float32(sl.Size), float32(sl.Size), 1, minigui.DefaultStyle().Border, false)
 		}
 	}
+	return s
+}
+
+func list() {
+	s := listScene()
 	y := 16 + rh + 4
 	s.wait(6)
 	s.click(70, y+rh*2.5)
@@ -257,12 +296,16 @@ func list() {
 	s.gif("list.gif")
 }
 
-func slider() {
+func sliderScene() *stage {
 	v := 40.0
-	s := newStage(300, 100, func(g *ctx) {
+	return newStage(300, 100, func(g *ctx) {
 		g.Label(fmt.Sprintf("Slider: %3.0f%%", v))
 		g.Slider("v", &v, 0, 100)
 	})
+}
+
+func slider() {
+	s := sliderScene()
 	y := 16 + rh + 4 + rh/2
 	s.wait(6)
 	s.move(16+80, y, 12)
@@ -276,11 +319,11 @@ func slider() {
 	s.gif("slider.gif")
 }
 
-func windows() {
+func windowsScene() *stage {
 	tools := minigui.Window{Title: "Tools", X: 24, Y: 60, Open: true}
 	info := minigui.Window{Title: "Info", X: 230, Y: 60, Open: true}
 	draw, erase := true, false
-	s := newStage(440, 260, func(g *ctx) {
+	return newStage(440, 260, func(g *ctx) {
 		if g.Button("open", "open Info") {
 			info.Open = true
 		}
@@ -300,6 +343,10 @@ func windows() {
 			g.EndWindow()
 		}
 	})
+}
+
+func windows() {
+	s := windowsScene()
 	infoW := max(tw("x closes the window"), tw("state is the caller's")) + 12
 	s.wait(8)
 	s.move(60, 60+rh/2, 10)
@@ -319,17 +366,25 @@ func windows() {
 	s.gif("window.gif")
 }
 
-func panel() {
+func panelScene() *stage {
 	drawing, sel := true, 0
-	s := newStage(164, 196, func(g *ctx) {
+	return newStage(164, 196, func(g *ctx) {
 		g.BeginPanel("Tools", 16, 16)
 		g.SetItemWidth(120)
-		g.Toggle("draw", "Draw", drawing)
-		g.Toggle("erase", "Erase", !drawing)
+		if g.Toggle("draw", "Draw", drawing) {
+			drawing = true
+		}
+		if g.Toggle("erase", "Erase", !drawing) {
+			drawing = false
+		}
 		g.Combo("size", []string{"small", "large"}, &sel)
 		g.Button("clear", "Clear")
 		g.EndPanel()
 	})
+}
+
+func panel() {
+	s := panelScene()
 	s.still, s.in.MouseX = true, -1
 	s.wait(1)
 	s.png("panel.png")
@@ -380,7 +435,7 @@ func theming() {
 	s.png("theming.png")
 }
 
-func fonts() {
+func faces() {
 	var dbg ctx
 	name := "caret follows"
 	draw := func(g *ctx, title, l string, x float64) {
@@ -400,4 +455,50 @@ func fonts() {
 	s.still, s.in.MouseX = true, -1
 	s.wait(1)
 	s.png("fonts.png")
+}
+
+// social is the card GitHub and the project page show when a link is shared:
+// 1280x640, with everything that matters inside a 40 px margin.
+func social() {
+	const k = 1.75
+	src := face.(*text.GoTextFace).Source
+	sized := func(px float64) minigui.Face { return &text.GoTextFace{Source: src, Size: px} }
+	st := minigui.DefaultStyle()
+	st.Face = sized(16 * k)
+	st.RowH, st.Pad, st.Gap, st.FieldW = st.RowH*k, st.Pad*k, st.Gap*k, 330
+	name, shape, size, tool, filled := "kite 凧", 0, 62.0, 1, true
+	win := minigui.Window{Title: "Shape", X: 700, Y: 70, Open: true}
+	s := newStage(1280, 640, func(g *ctx) {
+		if !g.BeginWindow(&win) {
+			return
+		}
+		g.TextField("name", &name)
+		g.Combo("shape", []string{"circle", "square"}, &shape)
+		g.SameLine()
+		g.Toggle("fill", "filled", filled)
+		g.Label(fmt.Sprintf("size: %.0f", size))
+		g.Slider("size", &size, 10, 80)
+		g.List("tool", []string{"draw", "erase", "select"}, &tool)
+		g.Button("apply", "Apply")
+		g.SameLine()
+		g.Button("cancel", "Cancel")
+		g.EndWindow()
+	})
+	s.gui.SetStyle(st)
+	s.under = func(dst *ebiten.Image) {
+		vector.FillCircle(dst, 1098, 462, 130, vga(14), true)
+		line := func(t string, size, y float64, c color.Color) {
+			op := &text.DrawOptions{}
+			op.GeoM.Translate(72, y)
+			op.ColorScale.ScaleWithColor(c)
+			text.Draw(dst, t, sized(size), op)
+		}
+		line("minigui", 124, 150, st.Focus)
+		line("Immediate-mode GUI", 44, 322, st.Text)
+		line("for Ebitengine, in Go", 44, 382, st.Text)
+		line("github.com/crgimenes/minigui", 27, 490, st.Text)
+	}
+	s.still, s.in.MouseX = true, -1
+	s.wait(1)
+	s.png("social.png")
 }

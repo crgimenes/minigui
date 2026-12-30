@@ -2,6 +2,8 @@
 
 ![A minigui window editing a shape: slider, color swatches, drop-down, toggle and text field](imgs/minigui.gif)
 
+**[Try the widgets in your browser](https://crgimenes.github.io/minigui/)**, nothing to install.
+
 A tiny immediate-mode GUI toolkit for [Ebitengine](https://ebitengine.org),
 meant to be shared across small Ebiten programs that need basic user input
 without pulling in a heavy widget framework. Its dependencies are Ebitengine

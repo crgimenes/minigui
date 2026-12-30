@@ -38,7 +38,7 @@ func main() {
 	flag.Usage = func() {
 		_, _ = fmt.Fprint(flag.CommandLine.Output(), `Usage: minigui-shots [flags]
 
-Regenerates the README images without opening a window. Writes the name of
+Regenerates the README and project page images without opening a window. Writes the name of
 each file to stdout. Run it from the repository root.
 
 `)

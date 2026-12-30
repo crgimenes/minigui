@@ -2,12 +2,13 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/gif"
 	"image/png"
-	"net/http"
 	"sort"
+	"syscall/js"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -19,10 +20,9 @@ import (
 const frameDelay = 5 // hundredths of a second
 
 var (
-	origin string // of the page, where the images are posted
-	face   minigui.Face
-	rh     float64 // row height the toolkit derives from face
-	bg     = color.RGBA{0x10, 0x16, 0x1e, 0xff}
+	face minigui.Face
+	rh   float64 // row height the toolkit derives from face
+	bg   = color.RGBA{0x10, 0x16, 0x1e, 0xff}
 )
 
 type ctx = minigui.Context
@@ -53,14 +53,7 @@ func (s *stage) step() {
 	s.gui.Begin(s.in, 16, 16)
 	s.body(&s.gui)
 	s.gui.End()
-	s.img.Fill(bg)
-	if s.under != nil {
-		s.under(s.img)
-	}
-	s.gui.Render(s.img)
-	if s.over != nil {
-		s.over(s.img)
-	}
+	s.paint(s.img)
 	if !s.still {
 		pointer(s.img, s.in.MouseX, s.in.MouseY)
 	}
@@ -68,6 +61,17 @@ func (s *stage) step() {
 	s.img.ReadPixels(f.Pix)
 	s.frames = append(s.frames, f)
 	s.in = minigui.Input{MouseX: s.in.MouseX, MouseY: s.in.MouseY, MouseDown: s.in.MouseDown}
+}
+
+func (s *stage) paint(dst *ebiten.Image) {
+	dst.Fill(bg)
+	if s.under != nil {
+		s.under(dst)
+	}
+	s.gui.Render(dst)
+	if s.over != nil {
+		s.over(dst)
+	}
 }
 
 func (s *stage) wait(n int) {
@@ -140,15 +144,43 @@ func pointer(dst *ebiten.Image, x, y float64) {
 	vector.FillPath(dst, &p, nil, op)
 }
 
+// await blocks until p settles. The browser's own fetch is enough here, and
+// net/http's client would add over 1 MB to what the project page downloads.
+func await(p js.Value) js.Value {
+	type result struct {
+		v  js.Value
+		ok bool
+	}
+	ch := make(chan result, 1)
+	settle := func(ok bool) js.Func {
+		return js.FuncOf(func(_ js.Value, args []js.Value) any {
+			ch <- result{args[0], ok}
+			return nil
+		})
+	}
+	resolve, reject := settle(true), settle(false)
+	defer resolve.Release()
+	defer reject.Release()
+	p.Call("then", resolve, reject)
+	r := <-ch
+	if !r.ok {
+		panic(r.v.Call("toString").String())
+	}
+	return r.v
+}
+
+func fetch(path string, opts map[string]any) js.Value {
+	r := await(js.Global().Call("fetch", path, opts))
+	if !r.Get("ok").Bool() {
+		panic(fmt.Sprintf("%s: HTTP %d", path, r.Get("status").Int()))
+	}
+	return r
+}
+
 func post(path string, data []byte) {
-	r, err := http.Post(origin+path, "application/octet-stream", bytes.NewReader(data)) // #nosec G107 -- the page's own server
-	if err != nil {
-		panic(err)
-	}
-	_ = r.Body.Close()
-	if r.StatusCode != http.StatusOK {
-		panic(path + ": " + r.Status)
-	}
+	body := js.Global().Get("Uint8Array").New(len(data))
+	js.CopyBytesToJS(body, data)
+	fetch(path, map[string]any{"method": "POST", "body": body})
 }
 
 func (s *stage) png(name string) {

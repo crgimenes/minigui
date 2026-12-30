@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>minigui demo</title>
+<style>
+/* Ebitengine sizes its canvas from the window, not from the parent element, so
+   each demo gets a document of its own, which index.html embeds in an iframe. */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #10161e;
+}
+#status {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: .5rem;
+  text-align: center;
+  color: #c8f0ff;
+  font: 14px/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+</style>
+</head>
+<body>
+<p id="status">Loading...</p>
+<script src="wasm_exec.js?v=@BUILD@"></script>
+<script>
+(async () => {
+  const status = document.getElementById("status");
+  try {
+    window.miniguiScene = new URLSearchParams(location.search).get("scene") ?? "hero";
+    const response = await fetch("minigui.wasm?v=@BUILD@");
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+    // Decoded megabytes, not a percentage: the module arrives gzipped, so
+    // Content-Length does not match what this stream reads.
+    let loaded = 0;
+    const counted = response.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        loaded += chunk.byteLength;
+        status.textContent = `Loading ${(loaded / 1048576).toFixed(1)} MB (build @BUILD@)`;
+        controller.enqueue(chunk);
+      },
+    }));
+    const go = new Go();
+    const { instance } = await WebAssembly.instantiateStreaming(
+      new Response(counted, { headers: response.headers }), go.importObject);
+    new MutationObserver((_, observer) => {
+      if (document.querySelector("canvas")) {
+        observer.disconnect();
+        status.remove();
+      }
+    }).observe(document.body, { childList: true });
+    // The canvas is not focused here: that would scroll the page to it.
+    await go.run(instance);
+    throw new Error("the demo stopped");
+  } catch (err) {
+    console.error(err);
+    status.textContent = "The demo could not run: " + err.message;
+    document.body.append(status);
+  }
+})();
+</script>
+</body>
+</html>
