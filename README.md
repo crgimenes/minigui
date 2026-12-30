@@ -1,5 +1,7 @@
 # minigui
 
+![A minigui window editing a shape: slider, color swatches, drop-down, toggle and text field](imgs/minigui.gif)
+
 A tiny immediate-mode GUI toolkit for [Ebitengine](https://ebitengine.org),
 meant to be shared across small Ebiten programs that need basic user input
 without pulling in a heavy widget framework. Its dependencies are Ebitengine
@@ -44,16 +46,32 @@ func (g *game) Draw(screen *ebiten.Image) {
 - `Label(text)` — static text.
 - `Button(id, label) bool` — reports a click this frame.
 - `Toggle(id, label, on) bool` — button with an active state.
+- `IconButton(id, icon, label) bool` / `IconToggle(...)` — the same two with an
+  SVG icon (`NewIcon`, `MustIcon`) before the label.
 - `Swatch(id, color, selected) bool` — clickable color square.
 - `TextField(id, *string) bool` — editable single-line field (focus, caret,
   horizontal scroll); reports whether the text changed.
 - `TextArea(id, *string, rows) bool` — multi-line editor (Enter inserts a line,
   Up/Down move between lines, line-relative Home/End, vertical scroll).
+- `Slider(id, *float64, lo, hi) bool` — draggable track; reports whether the
+  value changed.
 - `Combo(id, items, *selected) bool` — drop-down: a button that opens the list
   of items over what is below it; `Popup()` gives the open list's rectangle.
 - `List(id, items, *selected) bool` / `ListWithIcons(...)` — scrollable,
   selectable list; the icon variant reserves a square per row for the caller to
   draw into.
+
+| Buttons, icons and swatches | Lists |
+| --- | --- |
+| ![Clicking a button, a toggle, an icon toggle and a color swatch](imgs/buttons.gif) | ![Selecting and scrolling in List and ListWithIcons](imgs/list.gif) |
+
+| Drop-down | Slider |
+| --- | --- |
+| ![Opening a Combo and choosing items](imgs/combo.gif) | ![Dragging a Slider](imgs/slider.gif) |
+
+| Text field | Text area |
+| --- | --- |
+| ![Typing, selecting and replacing text in a TextField](imgs/textfield.gif) | ![Multi-line typing, selection and undo in a TextArea](imgs/textarea.gif) |
 
 Text editing (TextField and TextArea) comes with selection (Shift+arrows, mouse
 drag, double-click word select, Ctrl/Cmd+A), system-clipboard copy/cut/paste
@@ -89,6 +107,8 @@ if face, err := minigui.SystemFace(16); err == nil {
 To bundle your own font instead, build a face from embedded bytes with
 `text.NewGoTextFaceSource` and pass it to `SetFace`.
 
+![The same panel with the debug font and with SystemFace(16)](imgs/fonts.png)
+
 ## Theming
 
 Colors and layout metrics live in a `Style`. A zero-value `Context` uses
@@ -110,6 +130,8 @@ current style for reading or tweaking a single field.
 `VGAPalette` is the classic 16-color IBM VGA text palette as hex strings —
 handy as a ready-made swatch set for `Swatch` rows in retro-styled tools.
 
+![The same widgets under DefaultStyle, a light style and an amber style](imgs/theming.png)
+
 ## Panels
 
 `BeginPanel(title, x, y)` / `EndPanel()` frame the widgets between them in a
@@ -124,6 +146,8 @@ gui.Toggle("draw", "Draw", drawing)
 rect := gui.EndPanel()
 gui.End()
 ```
+
+![A panel framing two toggles, a drop-down and a button](imgs/panel.png)
 
 ## Windows
 
@@ -142,6 +166,8 @@ if gui.BeginWindow(&win) {
 	gui.EndWindow()
 }
 ```
+
+![Dragging two windows, closing one and opening it again](imgs/window.gif)
 
 ## Install
 

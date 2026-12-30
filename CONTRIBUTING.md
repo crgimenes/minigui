@@ -62,7 +62,12 @@ go test -timeout 30s -count 1 ./...
 The widget tests run headless, so the suite passes on a machine with no
 display; keep it that way. If a change is visual (layout, theming, text
 rendering), run one of the family apps and look at it; the screen is the final
-reviewer.
+reviewer. Then regenerate the README images, which needs Chrome but opens no
+window (`-h` shows how to point it at another browser or font):
+
+```sh
+go run ./cmd/minigui-shots
+```
 
 ## Proposing a change
 
